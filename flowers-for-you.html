@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flowers for you</title>
+<meta name="claude:search" content="An animated greeting of flowers that grow and bloom on a night-blue screen with drifting fireflies. Tap anywhere to plant another flower. A digital bouquet to send someone.">
+<style>
+html,body{margin:0;height:100%;background:#101a33;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:manipulation}
+div{position:fixed;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 6vh) 20px 0;text-align:center;color:#fff1e6;font:italic 2rem/1.3 Georgia,serif;pointer-events:none}
+small{display:block;font-size:1rem;opacity:.7;margin-top:8px}
+</style>
+</head>
+<body>
+<canvas aria-label="Flowers blooming at night"></canvas>
+<div>Flowers for you<small>Tap to plant one more</small></div>
+<script>
+const c=document.querySelector('canvas'),x=c.getContext('2d');
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const colors=[['#ff5d8f','#ffc2d4'],['#ffb03a','#ffe6a8'],['#b589ff','#e6d6ff'],['#ff7a66','#ffd0c4'],['#f4f1ff','#ffc9e0']];
+let W,H,flowers=[],start=performance.now();
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const ease=t=>{t=Math.max(0,Math.min(1,t));return 1-Math.pow(1-t,3)};
+function resize(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',resize);resize();
+function add(u,v,delay){flowers.push({u,v,delay,r:rnd(.09,.14),col:colors[flowers.length%colors.length],n:5+flowers.length%4,ph:rnd(0,6)});flowers.sort((a,b)=>a.v-b.v)}
+[[.5,.36],[.24,.45],[.76,.44],[.38,.55],[.66,.57],[.14,.65],[.86,.64],[.5,.69]].forEach((p,i)=>add(p[0],p[1],i*.35));
+const flies=Array.from({length:40},()=>({u:Math.random(),v:Math.random(),p:rnd(0,6),s:rnd(.2,.8)}));
+c.addEventListener('pointerdown',e=>{if(flowers.length<40)add(e.clientX/W,e.clientY/H,(performance.now()-start)/1000)});
+function petal(len,wid,a,b){const g=x.createLinearGradient(0,0,0,-len);g.addColorStop(0,b);g.addColorStop(.7,a);x.fillStyle=g;x.beginPath();x.moveTo(0,0);x.bezierCurveTo(-wid,-len*.3,-wid,-len*.85,0,-len);x.bezierCurveTo(wid,-len*.85,wid,-len*.3,0,0);x.fill()}
+function frame(now){
+const t=still?99:(now-start)/1000;
+x.clearRect(0,0,W,H);
+const S=Math.min(W,H*.65);
+for(const f of flowers){
+const age=still?99:t-f.delay;if(age<0)continue;
+const grow=ease(age/1.6),open=ease((age-1)/2);
+const sway=still?0:Math.sin(t*.9+f.ph)*6;
+const bx=W/2+(f.u-.5)*W*.25,hx=bx+(f.u*W+sway-bx)*grow,hy=H+(f.v*H-H)*grow;
+x.strokeStyle='#4f9d7a';x.lineWidth=4;x.lineCap='round';
+x.beginPath();x.moveTo(bx,H+10);x.quadraticCurveTo(bx,(H+hy)/2,hx,hy);x.stroke();
+const R=f.r*S*(.25+.75*open);
+x.save();x.translate(hx,hy);x.rotate(f.ph+sway*.01);
+for(let k=0;k<2;k++){const m=k?.65:1;
+for(let i=0;i<f.n;i++){x.save();x.rotate(i*2*Math.PI/f.n+k*Math.PI/f.n);petal(R*m,R*m*(.25+.35*open),f.col[k],f.col[1-k]);x.restore()}}
+x.fillStyle='#ffd95a';x.beginPath();x.arc(0,0,R*.16,0,7);x.fill();
+x.restore();
+}
+for(const p of flies){
+const px=p.u*W+Math.sin(t*p.s+p.p)*20,py=p.v*H+Math.cos(t*p.s*.8+p.p)*20;
+x.globalAlpha=.35+.35*Math.sin(t*2*p.s+p.p);x.fillStyle='#ffe98a';
+x.beginPath();x.arc(px,py,2,0,7);x.fill();x.globalAlpha=1;
+}
+if(!still)requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+if(still){addEventListener('resize',()=>requestAnimationFrame(frame));c.addEventListener('pointerdown',()=>requestAnimationFrame(frame))}
+</script>
+</body>
+</html>
